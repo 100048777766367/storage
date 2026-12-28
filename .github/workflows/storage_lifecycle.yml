@@ -1,17 +1,49 @@
 name: Storage Sovereign Vault Lifecycle
+
 on:
   push:
     branches: [ main ]
+  workflow_dispatch:
   schedule:
     - cron: '30 */4 * * *'
+
 permissions:
   contents: write
+
+concurrency:
+  group: storage-vault-sync
+  cancel-in-progress: false
+
 jobs:
   sync-vault:
     runs-on: ubuntu-latest
     steps:
-      - name: Kéo kho lưu trữ
-        run: git clone --depth 1 https://github.com/${{ github.repository }}.git .
-      - name: Kiểm tra tính toàn vẹn 9 tệp thiết lập
+      - name: Kéo kho lưu trữ Storage
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Thiết lập Python 3.14
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - name: Kiểm định toàn vẹn 9 tệp thiết lập & Từ điển định danh
+        run: python -B validate_registries.py
+
+      - name: Đồng bộ chứng chỉ toàn vẹn lên Git
         run: |
-          python3 -c "import json, glob; [json.load(open(f)) for f in glob.glob('*.json')]; print('🟢 9 Tệp Thiết Lập Toàn Vẹn!')"
+          git config --global user.name "Bodhi-Storage-Bot"
+          git config --global user.email "bot@storage.bodhi"
+          git remote set-url origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+          TARGET_BRANCH=$(git rev-parse --abbrev-ref HEAD)
+          [ "$TARGET_BRANCH" = "HEAD" ] || [ -z "$TARGET_BRANCH" ] && TARGET_BRANCH="main"
+          git fetch origin "$TARGET_BRANCH"
+          git reset origin/"$TARGET_BRANCH"
+          git add synapses/state.json synapse_forward.json 2>/dev/null || true
+          if ! git diff --staged --quiet; then
+            git commit -m "📦 [Storage Vault] Kiểm định toàn vẹn 9 Registry & 61 Từ khóa định danh [skip ci]"
+            git push origin "HEAD:$TARGET_BRANCH"
+          else
+            echo "Kho tri thức toàn vẹn, không có biến thiên mới."
+          fi
