@@ -1,8 +1,8 @@
 {
     "contract": "bodhi.storage.v2",
     "identity": "100048777766367/storage",
-    "epoch": 10,
-    "timestamp": 1798735265,
+    "epoch": 11,
+    "timestamp": 1798767219,
     "validated_json_files": 20,
     "naming_keywords_count": 61,
     "cid": "06ef190b63b37c4f1bebc6cd9d9a6db77113aff4d7615ecf6a9155377af0fe917b870d6913df66fcc148c1f5a5545a075c5d869fbe123501830e0a65c98930ec"
